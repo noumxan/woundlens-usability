@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoundLens · Usability results</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.viz-root{
+  --surface-1:#ffffff; --page:#F4F6F8; --text-primary:#14202E; --text-secondary:#4A5565; --grid:#E4E8EE; --border:#D8DEE6;
+  --brand:#0F2A44; --series-1:#0B6E72;
+  --st-success:#2E8B57; --st-assisted:#3A7BD5; --st-partial:#E0A030; --st-fail:#C8423A;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--page);color:var(--text-primary)}
+.viz-root{max-width:1100px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:26px} h2{margin:0 0 4px;font-size:17px} p{margin:0;line-height:1.5}
+.muted{color:var(--text-secondary)} .small{font-size:13px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.tile .v{font-size:30px;font-weight:700;margin-top:4px} .tile .l{font-size:13px;color:var(--text-secondary);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,input{font:inherit}
+.btn{min-height:42px;border-radius:10px;border:1.5px solid var(--brand);background:var(--brand);color:#fff;font-weight:600;padding:0 14px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--brand)}
+input[type=password],input[type=text]{min-height:42px;border:1.5px solid #9AA6B5;border-radius:10px;padding:0 12px;font-size:15px}
+label.t{display:flex;gap:8px;align-items:center;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+th{font-weight:700;color:var(--text-secondary);font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-secondary)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg text{font-family:Inter,system-ui,sans-serif}
+#tip{position:fixed;pointer-events:none;background:#14202E;color:#fff;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;opacity:0;transition:opacity .1s;z-index:9;max-width:260px}
+.q{font-weight:700;margin-top:6px} .quote{border-left:3px solid var(--border);padding:4px 0 4px 10px;font-size:14px;line-height:1.5}
+.err{color:#8A1C14;font-weight:600}
+@media print{.noprint{display:none!important} body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="row" style="justify-content:space-between">
+    <div><h1>WoundLens usability results</h1><p class="muted small" id="sub">CMP6214 · anonymous participants · live from the study's Google Sheet</p></div>
+    <a class="btn sec noprint" href="index.html" style="display:flex;align-items:center;text-decoration:none">← Sessions</a>
+  </div>
+
+  <div class="card noprint" id="src">
+    <h2>Load results</h2>
+    <div class="row"><input type="password" id="key" placeholder="Results key" autocomplete="off"><button class="btn" id="loadSheet" type="button">Load from Google Sheet</button>
+      <button class="btn sec" id="loadLocal" type="button">Use sessions on this device</button>
+      <label class="btn sec" style="display:flex;align-items:center">Import .json files<input type="file" id="file" accept=".json,application/json" multiple hidden></label></div>
+    <div class="row"><label class="t"><input type="checkbox" id="pil"> Include pilot sessions</label><label class="t"><input type="checkbox" id="auto" checked> Refresh every 30 s (Google Sheet)</label></div>
+    <p class="small" id="status"></p>
+  </div>
+
+  <div id="out" style="display:flex;flex-direction:column;gap:18px"></div>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TASKS = [['T1', 'Task 1 · Maya: document an observation'], ['T2', 'Task 2 · Daniel: review and request clarification'], ['T3', 'Task 3 · Aisha: Companion upgrade, checkout and glasses']];
+const OUT = [['success', 'Completed', 'var(--st-success)'], ['assisted', 'Completed with help', 'var(--st-assisted)'], ['partial', 'Partly completed', 'var(--st-partial)'], ['fail', 'Not completed', 'var(--st-fail)']];
+let RAW = [], timer = null;
+
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const sd = a => { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1)); };
+const f1 = x => x == null ? '–' : (Math.round(x * 10) / 10).toString();
+
+/* tooltip */
+const tip = $('#tip');
+document.addEventListener('mousemove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tip.style.opacity = 0; return; }
+  tip.innerHTML = t.getAttribute('data-tip'); tip.style.opacity = 1;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+
+function sessions(){ return RAW.filter(s => s.complete !== false && ($('#pil').checked || !s.pilot)).sort((a, b) => String(a.participant).localeCompare(String(b.participant))); }
+
+/* ---------- Charts (plain SVG) ---------- */
+function outcomeChart(ss){
+  const W = 680, rowH = 46, L = 250, R = 20, top = 8, H = top + TASKS.length * rowH + 28;
+  const iw = W - L - R; let g = '';
+  TASKS.forEach(([id, name], r) => {
+    const ts = ss.map(s => (s.tasks || []).find(t => t.id === id)).filter(Boolean); const n = ts.length || 1;
+    let x = L; const y = top + r * rowH + 8;
+    g += '<text x="' + (L - 12) + '" y="' + (y + 15) + '" text-anchor="end" font-size="13" fill="var(--text-primary)">' + esc(name.split(' · ')[0] + ' · ' + name.split(' · ')[1].split(':')[0]) + '</text>';
+    OUT.forEach(([k, lbl, c]) => {
+      const cnt = ts.filter(t => t.outcome === k).length; if (!cnt) return;
+      const w = iw * cnt / n; const gap = 2;
+      g += '<rect x="' + (x + (x > L ? gap / 2 : 0)) + '" y="' + y + '" width="' + Math.max(1, w - (x > L ? gap / 2 : 0) - gap / 2) + '" height="24" rx="4" fill="' + c + '" data-tip="<b>' + esc(name) + '</b><br>' + lbl + ': ' + cnt + ' of ' + ts.length + '"></rect>';
+      if (w > 28) g += '<text x="' + (x + w / 2) + '" y="' + (y + 16.5) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" pointer-events="none">' + cnt + '</text>';
+      x += w;
+    });
+  });
+  [0, .5, 1].forEach(p => { const x = L + iw * p; g += '<text x="' + x + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="var(--text-secondary)">' + (p * 100) + '%</text>'; });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Task outcomes by task">' + g + '</svg>';
+}
+
+function stripChart(ss, field, opts){
+  const W = 460, rowH = 52, L = 40, R = 18, top = 10, H = top + TASKS.length * rowH + 30;
+  const vals = []; TASKS.forEach(([id]) => ss.forEach(s => { const t = (s.tasks || []).find(t => t.id === id); if (t && t[field] != null) vals.push(opts.map(t[field])); }));
+  const lo = opts.min != null ? opts.min : 0; const hi = opts.max != null ? opts.max : Math.max(10, Math.ceil((Math.max.apply(null, vals.concat([1])) * 1.1) / 5) * 5);
+  const sx = v => L + (W - L - R) * (v - lo) / (hi - lo); let g = '';
+  const ticks = opts.ticks || [0, .2, .4, .6, .8, 1].map(p => Math.round((lo + (hi - lo) * p) * 10) / 10);
+  ticks.forEach(v => { g += '<line x1="' + sx(v) + '" x2="' + sx(v) + '" y1="' + top + '" y2="' + (H - 26) + '" stroke="var(--grid)"/><text x="' + sx(v) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--text-secondary)">' + v + (opts.unit || '') + '</text>'; });
+  TASKS.forEach(([id, name], r) => {
+    const cy = top + r * rowH + 24; const pts = [];
+    g += '<text x="' + (L - 14) + '" y="' + (cy + 4) + '" text-anchor="end" font-size="13" font-weight="600" fill="var(--text-primary)">' + id + '</text>';
+    ss.forEach((s, i) => { const t = (s.tasks || []).find(t => t.id === id); if (!t || t[field] == null) return; const v = opts.map(t[field]); pts.push(v);
+      const jitter = ((i % 5) - 2) * 4;
+      g += '<circle cx="' + sx(v) + '" cy="' + (cy + jitter) + '" r="6" fill="var(--series-1)" fill-opacity=".75" stroke="var(--surface-1)" stroke-width="2" data-tip="<b>' + esc(s.participant) + ' · ' + id + '</b><br>' + opts.label + ': ' + f1(v) + (opts.unit || '') + '<br>Outcome: ' + esc(t.outcome) + '"/>'; });
+    const m = mean(pts); if (m != null) g += '<line x1="' + sx(m) + '" x2="' + sx(m) + '" y1="' + (cy - 16) + '" y2="' + (cy + 16) + '" stroke="var(--brand)" stroke-width="3" stroke-linecap="round" data-tip="<b>' + id + ' mean</b><br>' + f1(m) + (opts.unit || '') + ' (n=' + pts.length + ')"/>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(opts.label) + ' by task">' + g + '</svg>';
+}
+
+function susChart(ss){
+  const data = ss.filter(s => s.sus && s.sus.score != null); const W = 680, H = 260, L = 40, R = 90, top = 12, B = 30;
+  const n = data.length || 1; const bw = Math.min(56, (W - L - R) / n * .6); const step = (W - L - R) / n;
+  const sy = v => top + (H - top - B) * (1 - v / 100); let g = '';
+  [0, 25, 50, 75, 100].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(v) + '" y2="' + sy(v) + '" stroke="var(--grid)"/><text x="' + (L - 8) + '" y="' + (sy(v) + 4) + '" text-anchor="end" font-size="11" fill="var(--text-secondary)">' + v + '</text>'; });
+  data.forEach((s, i) => { const x = L + step * i + (step - bw) / 2; const v = s.sus.score;
+    g += '<path d="M' + x + ' ' + sy(0) + ' V' + (sy(v) + 4) + ' q0 -4 4 -4 H' + (x + bw - 4) + ' q4 0 4 4 V' + sy(0) + ' Z" fill="var(--series-1)" data-tip="<b>' + esc(s.participant) + '</b><br>SUS ' + v + ' · ' + WLC.susAdjective(v) + '"/>';
+    g += '<text x="' + (x + bw / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" fill="var(--text-secondary)">' + esc(s.participant) + '</text>'; });
+  const m = mean(data.map(s => s.sus.score));
+  g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(68) + '" y2="' + sy(68) + '" stroke="var(--text-secondary)" stroke-dasharray="4 4"/><text x="' + (W - R + 6) + '" y="' + (sy(68) + 4) + '" font-size="11" fill="var(--text-secondary)">68 average</text>';
+  if (m != null) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(m) + '" y2="' + sy(m) + '" stroke="var(--brand)" stroke-width="2"/><text x="' + (W - R + 6) + '" y="' + (sy(m) + (Math.abs(m - 68) < 6 ? (m > 68 ? -6 : 14) : 4)) + '" font-size="11" font-weight="700" fill="var(--text-primary)">Mean ' + f1(m) + '</text>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="SUS score per participant">' + g + '</svg>';
+}
+
+/* ---------- Page ---------- */
+function render(){
+  const ss = sessions(); const out = $('#out');
+  if (!ss.length) { out.innerHTML = '<div class="card"><p class="muted">No completed sessions to show yet.</p></div>'; return; }
+  const sus = ss.map(s => s.sus && s.sus.score).filter(v => v != null);
+  const allT = ss.flatMap(s => s.tasks || []);
+  const compl = allT.length ? allT.filter(t => t.outcome === 'success' || t.outcome === 'assisted').length / allT.length * 100 : null;
+  const seqAll = allT.map(t => t.seq).filter(v => v != null);
+
+  let h = '<div class="tiles">' +
+    '<div class="tile"><div class="l">Participants</div><div class="v">' + ss.length + '</div></div>' +
+    '<div class="tile"><div class="l">Mean SUS</div><div class="v">' + f1(mean(sus)) + '</div><div class="small muted">' + WLC.susAdjective(mean(sus)) + ' · SD ' + f1(sd(sus)) + '</div></div>' +
+    '<div class="tile"><div class="l">Tasks completed</div><div class="v">' + (compl == null ? '–' : Math.round(compl) + '%') + '</div><div class="small muted">incl. with help · ' + allT.length + ' attempts</div></div>' +
+    '<div class="tile"><div class="l">Mean ease (SEQ, 1–7)</div><div class="v">' + f1(mean(seqAll)) + '</div></div></div>';
+
+  h += '<div class="card"><h2>Task outcomes</h2><div class="legend">' + OUT.map(([, l, c]) => '<span><i style="background:' + c + '"></i>' + l + '</span>').join('') + '</div>' + outcomeChart(ss) + '</div>';
+  h += '<div class="grid2"><div class="card"><h2>Time on task</h2><p class="small muted">Each dot is one participant; the dark tick is the mean.</p>' +
+    stripChart(ss, 'timeMs', { label: 'Time', unit: 's', map: v => v / 1000 }) + '</div>' +
+    '<div class="card"><h2>Ease rating per task (SEQ)</h2><p class="small muted">1 = very difficult, 7 = very easy. Dark tick = mean.</p>' +
+    stripChart(ss, 'seq', { label: 'SEQ', map: v => v, min: 1, max: 7, ticks: [1, 2, 3, 4, 5, 6, 7] }) + '</div></div>';
+  h += '<div class="card"><h2>System Usability Scale per participant</h2><p class="small muted">Scored with Brooke (1996), adjectives from Bangor, Kortum and Miller (2009). Dashed line = 68, a commonly cited average score.</p>' + susChart(ss) + '</div>';
+
+  // Task summary table
+  h += '<div class="card"><h2>Task metrics</h2><div class="scroll"><table><thead><tr><th>Task</th><th class="n">Completed</th><th class="n">Mean time</th><th class="n">Median</th><th class="n">SD</th><th class="n">Taps</th><th class="n">Misclicks</th><th class="n">Extra screens</th><th class="n">Back</th><th class="n">Hints</th><th class="n">SEQ</th></tr></thead><tbody>' +
+    TASKS.map(([id, name]) => { const ts = allT.filter(t => t.id === id); const tm = ts.map(t => t.timeMs / 1000).filter(v => !isNaN(v)); const avg = k => f1(mean(ts.map(t => t[k]).filter(v => v != null)));
+      return '<tr><td>' + esc(name) + '</td><td class="n">' + ts.filter(t => t.outcome === 'success' || t.outcome === 'assisted').length + ' / ' + ts.length + '</td><td class="n">' + f1(mean(tm)) + ' s</td><td class="n">' + f1(median(tm)) + ' s</td><td class="n">' + f1(sd(tm)) + '</td><td class="n">' + avg('taps') + '</td><td class="n">' + avg('misclicks') + '</td><td class="n">' + avg('extraScreens') + '</td><td class="n">' + avg('backtracks') + '</td><td class="n">' + avg('hints') + '</td><td class="n">' + avg('seq') + '</td></tr>'; }).join('') +
+    '</tbody></table></div><p class="small muted">Averages per participant. "Extra screens" = screens visited beyond the shortest path. Misclick = a tap on something that is not a control.</p></div>';
+
+  // Messages shown (validation / guard rails)
+  const msgs = {}; allT.forEach(t => (t.toasts || []).forEach(m => { const k = t.id + ' · ' + m; msgs[k] = (msgs[k] || 0) + 1; }));
+  const msgRows = Object.entries(msgs).sort((a, b) => b[1] - a[1]);
+  if (msgRows.length) h += '<div class="card"><h2>Messages participants triggered</h2><p class="small muted">Error and guidance messages shown by the prototype; frequent ones point to friction.</p><table><tbody>' + msgRows.map(([k, n]) => '<tr><td>' + esc(k) + '</td><td class="n">' + n + '×</td></tr>').join('') + '</tbody></table></div>';
+
+  // Participants
+  h += '<div class="card"><h2>Participants (anonymous)</h2><div class="scroll"><table><thead><tr><th>Code</th><th>Age</th><th>Occupation</th><th>Smartphone use</th><th class="n">App confidence</th><th>Wound documentation</th><th>Glasses / voice</th><th>Device</th><th class="n">SUS</th></tr></thead><tbody>' +
+    ss.map(s => { const d = s.demographics || {}; return '<tr><td><b>' + esc(s.participant) + '</b></td><td>' + esc(d.age) + '</td><td>' + esc(d.occupation) + '</td><td>' + esc(d.phoneUse) + '</td><td class="n">' + esc(d.confidence) + '</td><td>' + esc(d.woundDoc) + '</td><td>' + esc(d.glasses) + '</td><td>' + esc(s.device && s.device.kind) + '</td><td class="n">' + esc(s.sus && s.sus.score) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+
+  // Qualitative
+  h += '<div class="card"><h2>Observations and think-aloud notes</h2>' + TASKS.map(([id, name]) => '<div class="q">' + esc(name) + '</div>' +
+    ss.map(s => { const t = (s.tasks || []).find(t => t.id === id); return t && t.notes ? '<div class="quote"><b>' + esc(s.participant) + ':</b> ' + esc(t.notes) + '</div>' : ''; }).join('')).join('') + '</div>';
+  const qs = {}; ss.forEach(s => { Object.entries(s.interview || {}).forEach(([q, a]) => { if (a) (qs[q] = qs[q] || []).push([s.participant, a]); }); if (s.closingNotes) (qs['Facilitator closing notes'] = qs['Facilitator closing notes'] || []).push([s.participant, s.closingNotes]); });
+  h += '<div class="card"><h2>Interview answers</h2>' + Object.entries(qs).map(([q, list]) => '<div class="q">' + esc(q) + '</div>' + list.map(([p, a]) => '<div class="quote"><b>' + esc(p) + ':</b> ' + esc(a) + '</div>').join('')).join('') + '</div>';
+
+  h += '<div class="card noprint"><h2>Download for the appendix</h2><div class="row">' +
+    '<button class="btn sec" data-dl="participants" type="button">Participants + SUS (.csv)</button><button class="btn sec" data-dl="tasks" type="button">Task metrics (.csv)</button><button class="btn sec" data-dl="interview" type="button">Interview (.csv)</button><button class="btn sec" data-dl="json" type="button">Everything (.json)</button><button class="btn sec" type="button" onclick="print()">Print / PDF</button></div></div>';
+  out.innerHTML = h;
+  out.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => { const k = b.dataset.dl; const tb = WLC.tables(ss);
+    if (k === 'json') WLC.download('woundlens-sessions.json', JSON.stringify(ss, null, 2), 'application/json'); else WLC.download('woundlens-' + k + '.csv', WLC.toCSV(tb[k])); });
+}
+
+/* ---------- Loading ---------- */
+const status = (m, err) => { $('#status').innerHTML = err ? '<span class="err">' + esc(m) + '</span>' : esc(m); };
+async function loadSheet(){
+  const key = $('#key').value.trim(); if (!key) return status('Enter the results key.', true);
+  try { status('Loading…'); RAW = await WLC.fetchAll(key); sessionStorage.setItem('wl_key', key);
+    status('Loaded ' + RAW.length + ' session(s) from the Google Sheet · ' + new Date().toLocaleTimeString()); render();
+    clearInterval(timer); if ($('#auto').checked) timer = setInterval(async () => { try { RAW = await WLC.fetchAll(key); render(); status('Live · updated ' + new Date().toLocaleTimeString()); } catch (e) {} }, 30000);
+  } catch (e) { status(e.message, true); }
+}
+$('#loadSheet').onclick = loadSheet;
+$('#loadLocal').onclick = () => { clearInterval(timer); RAW = WLC.load(); status('Showing ' + RAW.length + ' session(s) saved on this device.'); render(); };
+$('#file').onchange = async e => { clearInterval(timer); RAW = []; for (const f of e.target.files) { try { const j = JSON.parse(await f.text()); RAW = RAW.concat(Array.isArray(j) ? j : [j]); } catch (x) { status('Could not read ' + f.name, true); } } status('Imported ' + RAW.length + ' session(s).'); render(); };
+$('#pil').onchange = render;
+$('#auto').onchange = () => { if (!$('#auto').checked) clearInterval(timer); else if (sessionStorage.getItem('wl_key')) loadSheet(); };
+if (!WLC.CFG.endpoint) { $('#loadSheet').disabled = true; $('#key').disabled = true; status('No Google Sheet connected in config.js yet. Use the sessions on this device or import .json files.'); }
+const k = sessionStorage.getItem('wl_key'); if (k && WLC.CFG.endpoint) { $('#key').value = k; loadSheet(); }
+})();
+</script>
+</body>
+</html>

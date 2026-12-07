@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2A44">
+<title>WoundLens · Usability test session</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Inter,system-ui,sans-serif;color:#14202E;background:#E9EDF2;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:3px solid #2B6CB0;outline-offset:2px}
+#screen{position:fixed;inset:0;overflow-y:auto;padding:20px 16px 40px}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#0F2A44;font-size:18px}
+.logo{width:34px;height:34px;border-radius:9px;background:#0F2A44;display:flex;align-items:center;justify-content:center}
+h1{font-size:24px;margin:4px 0 0;line-height:1.25} h2{font-size:18px;margin:0}
+p{margin:0;line-height:1.55;font-size:16px} .muted{color:#4A5565} .small{font-size:13px}
+.card{background:#fff;border:1px solid #D8DEE6;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.fac{border:2px dashed #9AA6B5;background:#F7F9FB}
+.tag{display:inline-flex;align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#E7EEF7;color:#0F2A44}
+.tag.fac{background:#FFF1D6;color:#7A4B00;border:0}
+.btn{min-height:52px;border-radius:12px;border:2px solid #0B6E72;background:#0B6E72;color:#fff;font-size:16px;font-weight:700;padding:0 18px;cursor:pointer;width:100%}
+.btn.sec{background:#fff;color:#0B6E72}
+.btn.ghost{background:transparent;border-color:transparent;color:#4A5565;font-weight:600}
+.btn.danger{background:#fff;color:#B3261E;border-color:#B3261E}
+.btn:disabled{background:#E4E8EE;border-color:#E4E8EE;color:#5E6977;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center}
+label.chk{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:10px 12px;border:1.5px solid #9AA6B5;border-radius:12px;background:#fff;cursor:pointer;font-size:15px;line-height:1.45}
+label.chk input{width:22px;height:22px;flex-shrink:0;margin:1px 0 0;accent-color:#0B6E72}
+.q{display:flex;flex-direction:column;gap:8px}
+.q>.ql{font-weight:600;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:48px;padding:0 14px;border-radius:999px;border:1.5px solid #9AA6B5;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#14202E}
+.opt[aria-checked=true]{background:#0B6E72;border-color:#0B6E72;color:#fff}
+.scale{display:grid;gap:6px}
+.scale .opt{border-radius:10px;padding:0;min-width:0}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:#4A5565}
+input[type=text],select,textarea{width:100%;min-height:48px;border:1.5px solid #9AA6B5;border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;color:#14202E}
+textarea{min-height:88px;resize:vertical;line-height:1.45}
+.crit{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.ok{color:#135C33}.no{color:#8A1C14}
+/* task mode */
+#taskwrap{position:fixed;inset:0;display:none;flex-direction:column;background:#0B1220}
+#bar{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#14202E;color:#fff}
+#bar .tt{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar button{min-height:40px;border-radius:10px;border:1.5px solid #6E7C8E;background:transparent;color:#fff;font-size:14px;font-weight:600;padding:0 12px;cursor:pointer}
+#bar #doneBtn{background:#0B6E72;border-color:#0B6E72}
+#bar.complete{background:#135C33}
+#bar.complete #doneBtn{background:#fff;color:#135C33;border-color:#fff}
+#frameBox{flex:1;display:flex;justify-content:center;min-height:0}
+#proto{border:0;width:100%;max-width:480px;height:100%;background:#F4F6F8}
+#menu{position:absolute;right:10px;top:58px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:8px;display:none;flex-direction:column;gap:4px;z-index:5;min-width:220px}
+#menu button{min-height:46px;border:0;background:#fff;text-align:left;padding:0 12px;border-radius:8px;font-size:15px;font-weight:600;color:#14202E;cursor:pointer}
+#menu button:hover{background:#F1F4F7}
+#menu .lbl{font-size:12px;color:#7A4B00;font-weight:700;padding:6px 12px 2px;text-transform:uppercase;letter-spacing:.4px}
+#sheet{position:absolute;inset:0;background:rgba(10,16,28,.55);display:none;align-items:flex-end;justify-content:center;z-index:6}
+#sheet .in{background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 28px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px}
+#tick{display:none;align-items:center;gap:6px}
+#bar.complete #tick{display:flex}
+.list{display:flex;flex-direction:column;gap:6px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="screen"></div>
+
+<div id="taskwrap">
+  <div id="bar">
+    <div class="tt"><span id="tick">✓ </span><span id="barTitle"></span></div>
+    <button id="showBtn" type="button">Task</button>
+    <button id="doneBtn" type="button">I'm done</button>
+    <button id="moreBtn" type="button" aria-label="Facilitator menu">⋯</button>
+  </div>
+  <div id="menu" role="menu">
+    <div class="lbl">Facilitator</div>
+    <button type="button" data-act="hint">Hint given (+1)</button>
+    <button type="button" data-act="giveup">Participant gave up</button>
+    <button type="button" data-act="end">End task now</button>
+    <button type="button" data-act="restart">Restart this task</button>
+  </div>
+  <div id="sheet"><div class="in">
+    <span class="tag" id="sheetTag"></span>
+    <p id="sheetText" style="font-size:17px"></p>
+    <button class="btn" id="sheetClose" type="button">Back to the app</button>
+  </div></div>
+  <div id="frameBox"><iframe id="proto" src="prototype.html" title="WoundLens prototype"></iframe></div>
+</div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function(){
+const CFG = WLC.CFG;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LOGO = '<div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>';
+
+/* ---------- Study content ---------- */
+const TASKS = [
+  { id: 'T1', persona: 'Maya · community nurse', color: '#0B6E72', start: 'visithub', optimal: 6,
+    scenario: 'You are a community nurse at Joan H.’s home (WL-0021). Continue today’s draft observation, record the patient’s pain score, add a new wound image and submit the observation for verification.',
+    criteria: (A, seen) => [
+      ['Pain score recorded', A.obs && A.obs.pain !== ''],
+      ['New wound image added', !!A.pendingTime],
+      ['Observation submitted for verification', A.draftStatus === 'submitted']
+    ] },
+  { id: 'T2', persona: 'Daniel · tissue viability specialist', color: '#0F2A44', start: 'reviewqueue', optimal: 5,
+    scenario: 'You are a wound specialist reviewing records. Open Joan H.’s newest entry, compare it with the 8 November entry, and ask Maya to add any missing information.',
+    criteria: (A, seen) => [
+      ['Compared images', seen.has('Compare')],
+      ['Clarification sent to Maya', A.queue === 'clar'],
+      ['Asked for the missing pain score', (A.clarReasons || []).indexOf('Pain score not recorded') >= 0]
+    ] },
+  { id: 'T3', persona: 'Aisha · Companion (smart glasses)', color: '#5B3FA0', start: 'profile', optimal: 10,
+    scenario: 'You want to document hands-free. Upgrade to WoundLens Companion on the annual plan, pay with your saved card, pair your smart glasses, then record and save a voice note after getting the patient’s consent.',
+    criteria: (A, seen) => [
+      ['Annual plan purchased', !!A.premium && A.plan === 'Annual'],
+      ['Paid with saved card', A.paidWith === 'VISA 4242'],
+      ['Glasses paired', !!A.paired],
+      ['Consent confirmed and note recorded', !!(A.rec && A.rec.done)],
+      ['Voice note saved', A.obs && A.obs.pain === '3']
+    ] }
+];
+const SUS_ITEMS = [
+  'I think that I would like to use WoundLens frequently.',
+  'I found WoundLens unnecessarily complex.',
+  'I thought WoundLens was easy to use.',
+  'I think that I would need the support of a technical person to be able to use WoundLens.',
+  'I found the various functions in WoundLens were well integrated.',
+  'I thought there was too much inconsistency in WoundLens.',
+  'I would imagine that most people would learn to use WoundLens very quickly.',
+  'I found WoundLens very cumbersome to use.',
+  'I felt very confident using WoundLens.',
+  'I needed to learn a lot of things before I could get going with WoundLens.'
+];
+const INTERVIEW = [
+  'Overall, what stood out to you, good or bad, across the three tasks?',
+  'Was there any moment you were unsure which patient, which date, or whether your work was saved? Where?',
+  'Task 2: how clear was it what was missing from the record, and how to ask for it?',
+  'Task 3: how did upgrading and paying feel? Did anything make you hesitate?',
+  'The smart-glasses voice note: would you trust it? What would make it easier or more comfortable to use?',
+  'If you could change one thing about WoundLens, what would it be?'
+];
+const DEMO = [
+  { k: 'age', q: 'Age group', o: ['18–24', '25–34', '35–44', '45–54', '55+', 'Prefer not to say'] },
+  { k: 'occupation', q: 'Which best describes you?', o: ['Student: computing / tech', 'Student: nursing / healthcare', 'Student: other subject', 'Healthcare professional', 'Working: non-healthcare', 'Prefer not to say'] },
+  { k: 'phoneUse', q: 'How much do you use a smartphone?', o: ['Several hours a day', 'About an hour a day', 'Less than an hour a day'] },
+  { k: 'confidence', q: 'How confident are you using new mobile apps?', o: ['1 Not at all', '2', '3', '4', '5 Very'] },
+  { k: 'woundDoc', q: 'Have you ever documented wounds or patient care?', o: ['Yes, regularly', 'Yes, a little', 'No'] },
+  { k: 'glasses', q: 'Experience with smart glasses or voice assistants', o: ['Used smart glasses', 'Use voice assistants often', 'Use voice assistants sometimes', 'Never'] },
+  { k: 'access', q: 'Do you use any accessibility settings on your phone? (optional)', o: ['None', 'Larger text / zoom', 'Screen reader', 'Other', 'Prefer not to say'], optional: true }
+];
+
+/* ---------- State ---------- */
+let S = null;            // current session
+let step = 'setup';
+let ti = 0;              // current task index
+let T = null;            // current task record
+let t0 = 0, seen = new Set(), done = false;
+const PROTO = () => $('#proto').contentWindow;
+
+function nextCode(){
+  const used = WLC.load().filter(s => !s.pilot).map(s => parseInt(String(s.participant).replace(/\D/g, ''), 10)).filter(n => n);
+  const n = used.length ? Math.max.apply(null, used) + 1 : 1;
+  return 'P' + String(n).padStart(2, '0');
+}
+function persist(){ if (S) { S.updatedAt = new Date().toISOString(); WLC.upsert(S); } }
+function show(name){ step = name; $('#taskwrap').style.display = name === 'task' ? 'flex' : 'none'; $('#screen').style.display = name === 'task' ? 'none' : 'block'; if (name !== 'task') { RENDER[name](); $('#screen').scrollTop = 0; } }
+
+/* small form helpers */
+function choice(name, opts, val, cls){ return '<div class="opts ' + (cls||'') + '" role="radiogroup">' + opts.map(o => '<button type="button" class="opt" role="radio" data-name="' + name + '" data-val="' + esc(o) + '" aria-checked="' + (val === o) + '">' + esc(o) + '</button>').join('') + '</div>'; }
+function bindChoices(root, store, after){
+  root.querySelectorAll('.opt[data-name]').forEach(b => b.addEventListener('click', () => {
+    const n = b.dataset.name; store[n] = isNaN(+b.dataset.val) || b.dataset.val === '' ? b.dataset.val : +b.dataset.val;
+    root.querySelectorAll('.opt[data-name="' + n + '"]').forEach(x => x.setAttribute('aria-checked', x === b));
+    after && after();
+  }));
+}
+function stopLink(){ return '<button class="btn ghost" type="button" id="withdraw">Stop session (participant withdraws)</button>'; }
+function bindStop(){ const w = $('#withdraw'); if (w) w.onclick = () => {
+  if (!confirm('Stop and delete this session? Nothing from it will be saved or uploaded.')) return;
+  WLC.remove(S.sessionId); S = null; show('setup'); }; }
+
+/* ---------- Screens ---------- */
+const RENDER = {
+  setup(){
+    const all = WLC.load(); const pending = all.filter(s => s.complete && !s.uploaded).length;
+    $('#screen').innerHTML = '<div class="wrap">' +
+      '<div class="brand">' + LOGO + 'WoundLens · test sessions</div>' +
+      '<div class="card fac"><span class="tag fac">Facilitator</span><h1>New session</h1>' +
+      '<div class="q"><div class="ql">Participant code</div><input type="text" id="pcode" value="' + nextCode() + '" autocomplete="off"><div class="small muted">No names. Use P01, P02 and so on.</div></div>' +
+      '<div class="q"><div class="ql">Device used</div>' + choice('kind', ['Phone', 'Tablet', 'Laptop'], 'Phone') + '</div>' +
+      '<label class="chk"><input type="checkbox" id="pilot"> Pilot session (kept separate from the results)</label>' +
+      '<button class="btn" id="go" type="button">Start session</button></div>' +
+      '<div class="card"><h2>Status</h2>' +
+      '<p class="small muted">' + (CFG.endpoint ? 'Results upload to your Google Sheet.' : '<b class="no">No Google Sheet connected yet.</b> Sessions still save on this device, and you can download them. See README step 2.') + '</p>' +
+      '<p class="small">' + all.filter(s => s.complete).length + ' completed session(s) on this device · ' + pending + ' not uploaded</p>' +
+      (pending && CFG.endpoint ? '<button class="btn sec" id="retry" type="button">Upload ' + pending + ' waiting session(s)</button>' : '') +
+      '<div class="row"><a class="btn sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="results.html">Results</a><a class="btn sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="guide.html">Facilitator guide</a></div></div>' +
+      '</div>';
+    const st = { kind: 'Phone' }; bindChoices($('#screen'), st);
+    $('#go').onclick = () => {
+      const pilot = $('#pilot').checked; let code = $('#pcode').value.trim().toUpperCase() || nextCode();
+      if (pilot && !/^PILOT/.test(code)) code = 'PILOT-' + code;
+      S = { sessionId: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), participant: code, pilot, startedAt: new Date().toISOString(),
+        device: { kind: st.kind, w: innerWidth, h: innerHeight, touch: 'ontouchstart' in window, ua: navigator.userAgent },
+        consent: null, demographics: {}, tasks: [], sus: { answers: Array(10).fill(0), score: null }, interview: {}, complete: false, uploaded: false };
+      persist(); show('info');
+    };
+    const r = $('#retry'); if (r) r.onclick = async () => { r.disabled = true; r.textContent = 'Uploading…'; for (const s of WLC.load().filter(s => s.complete && !s.uploaded)) { const res = await WLC.upload(s); if (res.ok) { s.uploaded = true; WLC.upsert(s); } } show('setup'); };
+  },
+
+  info(){
+    const items = [
+      ['read', 'I have read the information above and had the chance to ask questions.', true],
+      ['voluntary', 'I understand that taking part is voluntary and I can stop at any time without giving a reason.', true],
+      ['withdraw', 'I understand I can ask for my data to be removed until ' + esc(CFG.withdrawBy) + ' by quoting my participant code.', true],
+      ['anon', 'I understand that my name and contact details are not recorded, and I am identified only by a participant code.', true],
+      ['quotes', 'I agree that anonymised quotes from this session may be used in a university report.', true],
+      ['adult', 'I am 18 or over.', true],
+      ['recording', 'I agree to the screen and my voice being recorded during the tasks (optional).', false]
+    ];
+    $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'WoundLens study</div>' +
+      '<h1>Before we start</h1>' +
+      '<div class="card"><p>You are invited to try a <b>design prototype</b> of WoundLens, a mobile app concept for documenting wounds in community healthcare. It is coursework for ' + esc(CFG.module) + ' by ' + esc(CFG.researcher) + '.</p>' +
+      '<p>You will do three short tasks while thinking aloud, rate each one, fill in a short questionnaire and answer a few questions. It takes about 20–25 minutes.</p>' +
+      '<p><b>We are testing the design, not you.</b> There are no wrong answers. All patients, data and payments are made up. No real card is charged.</p></div>' +
+      '<div class="q">' + items.map(([k, t, req]) => '<label class="chk"><input type="checkbox" data-k="' + k + '"' + (req ? ' data-req' : '') + '><span>' + t + (req ? '' : '') + '</span></label>').join('') + '</div>' +
+      '<button class="btn" id="go" type="button" disabled>I agree, continue</button>' + stopLink() + '</div>';
+    const boxes = [...document.querySelectorAll('input[data-k]')];
+    const upd = () => { $('#go').disabled = !boxes.filter(b => b.hasAttribute('data-req')).every(b => b.checked); };
+    boxes.forEach(b => b.onchange = upd);
+    $('#go').onclick = () => { S.consent = { at: new Date().toISOString() }; boxes.forEach(b => S.consent[b.dataset.k] = b.checked); persist(); show('demo'); };
+    bindStop();
+  },
+
+  demo(){
+    const d = S.demographics;
+    $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'About you</div>' +
+      '<p class="muted">Anonymous. Used only to describe the group of people who took part.</p>' +
+      DEMO.map(x => '<div class="card q"><div class="ql">' + esc(x.q) + '</div>' + choice(x.k, x.o, d[x.k]) + '</div>').join('') +
+      '<button class="btn" id="go" type="button" disabled>Continue</button>' + stopLink() + '</div>';
+    const upd = () => { $('#go').disabled = !DEMO.filter(x => !x.optional).every(x => d[x.k] != null); };
+    bindChoices($('#screen'), d, upd); upd();
+    $('#go').onclick = () => { persist(); show('brief'); };
+    bindStop();
+  },
+
+  brief(){
+    $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'How this works</div>' +
+      '<div class="card"><h2>Please think aloud</h2><p>As you use the app, say what you are looking at, what you are trying to do and what you expect to happen. If something confuses you, say so. That is the most useful thing you can tell us.</p>' +
+      '<p>The facilitator will mostly stay quiet and may not answer questions during a task, so we can see how the design works on its own.</p></div>' +
+      '<div class="card"><h2>Three tasks</h2><div class="list">' + TASKS.map((t, i) => '<div>' + (i + 1) + '. ' + esc(t.persona) + '</div>').join('') + '</div>' +
+      '<p class="small muted">Before each task you will see a short scenario. Tap <b>Task</b> at the top to see it again. Tap <b>I\'m done</b> when you think you have finished.</p></div>' +
+      '<button class="btn" id="go" type="button">Start task 1</button>' + stopLink() + '</div>';
+    $('#go').onclick = () => { ti = 0; show('card'); };
+    bindStop();
+  },
+
+  card(){
+    const t = TASKS[ti];
+    $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'Task ' + (ti + 1) + ' of ' + TASKS.length + '</div>' +
+      '<div class="card" style="border-left:6px solid ' + t.color + '"><span class="tag" style="background:' + t.color + ';color:#fff">' + esc(t.persona) + '</span>' +
+      '<p style="font-size:19px;line-height:1.5">' + esc(t.scenario) + '</p></div>' +
+      '<p class="small muted">Facilitator: read the scenario aloud, then hand over the device.</p>' +
+      '<button class="btn" id="go" type="button" style="background:' + t.color + ';border-color:' + t.color + '">Start task</button>' + stopLink() + '</div>';
+    $('#go').onclick = startTask;
+    bindStop();
+  },
+
+  seq(){
+    const t = TASKS[ti];
+    $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'Task ' + (ti + 1) + ' done</div>' +
+      '<div class="card q"><div class="ql" style="font-size:19px">Overall, how difficult or easy was this task to complete?</div>' +
+      '<div class="scale" style="grid-template-columns:repeat(7,1fr)">' + [1,2,3,4,5,6,7].map(n => '<button type="button" class="opt" role="radio" data-name="seq" data-val="' + n + '" aria-checked="' + (T.seq === n) + '">' + n + '</button>').join('') + '</div>' +
+      '<div class="ends"><span>Very difficult</span><span>Very easy</span></div></div>' +
+      '<button class="btn" id="go" type="button" disabled>Continue</button></div>';
+    bindChoices($('#screen'), T, () => { $('#go').disabled = !T.seq; });
+    $('#go').onclick = () => { persist(); show('fac'); };
+  },
+
+  fac(){
+    const t = TASKS[ti]; const outs = [['success', 'Completed'], ['partial', 'Partly completed'], ['assisted', 'Completed with help'], ['fail', 'Not completed / gave up']];
+    $('#screen').innerHTML = '<div class="wrap"><div class="card fac"><span class="tag fac">Facilitator only</span><h2>Task ' + (ti + 1) + ' · ' + esc(t.persona) + '</h2>' +
+      '<p class="small">Time <b>' + (T.timeMs / 1000).toFixed(1) + ' s</b> · taps ' + T.taps + ' · misclicks ' + T.misclicks + ' · screens ' + T.screenCount + ' (shortest path ' + t.optimal + ') · back ' + T.backtracks + ' · hints ' + T.hints + '</p>' +
+      '<div class="list">' + T.check.map(([l, ok]) => '<div class="crit"><b class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓' : '✗') + '</b>' + esc(l) + '</div>').join('') + '</div>' +
+      (T.toasts.length ? '<p class="small muted">Messages shown: ' + T.toasts.map(esc).join(' · ') + '</p>' : '') +
+      '<div class="q"><div class="ql">Outcome (auto-filled, change it if needed)</div><div class="opts" role="radiogroup">' + outs.map(([v, l]) => '<button type="button" class="opt" role="radio" data-name="outcome" data-val="' + v + '" aria-checked="' + (T.outcome === v) + '">' + l + '</button>').join('') + '</div></div>' +
+      '<div class="q"><div class="ql">Hints given</div><div class="row"><button class="opt" type="button" id="hm">−</button><b id="hv" style="min-width:24px;text-align:center">' + T.hints + '</b><button class="opt" type="button" id="hp">+</button></div></div>' +
+      '<div class="q"><div class="ql">Observations and think-aloud quotes</div><textarea id="notes" placeholder="What they said, where they hesitated, what they expected…">' + esc(T.notes || '') + '</textarea>' +
+      '<div class="small muted">Write quotes word for word in "quote marks".</div></div>' +
+      '<button class="btn" id="go" type="button">' + (ti < TASKS.length - 1 ? 'Next: task ' + (ti + 2) : 'Next: questionnaire') + '</button></div></div>';
+    bindChoices($('#screen'), T);
+    $('#hm').onclick = () => { T.hints = Math.max(0, T.hints - 1); $('#hv').textContent = T.hints; };
+    $('#hp').onclick = () => { T.hints++; $('#hv').textContent = T.hints; };
+    $('#go').onclick = () => { T.notes = $('#notes').value.trim(); persist(); if (ti < TASKS.length - 1) { ti++; show('card'); } else show('sus'); };
+  },
+
+  sus(){
+    const a = S.sus.answers;
+    $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'Questionnaire</div>' +
+      '<p class="muted">Thinking about WoundLens as a whole, how much do you agree with each statement? Go with your first reaction.</p>' +
+      SUS_ITEMS.map((q, i) => '<div class="card q"><div class="ql">' + (i + 1) + '. ' + esc(q) + '</div>' +
+        '<div class="scale" style="grid-template-columns:repeat(5,1fr)">' + [1,2,3,4,5].map(n => '<button type="button" class="opt" role="radio" data-i="' + i + '" data-val="' + n + '" aria-checked="' + (a[i] === n) + '">' + n + '</button>').join('') + '</div>' +
+        '<div class="ends"><span>Strongly disagree</span><span>Strongly agree</span></div></div>').join('') +
+      '<button class="btn" id="go" type="button" disabled>Continue</button></div>';
+    const upd = () => { $('#go').disabled = a.some(v => !v); };
+    document.querySelectorAll('.opt[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; a[i] = +b.dataset.val;
+      document.querySelectorAll('.opt[data-i="' + i + '"]').forEach(x => x.setAttribute('aria-checked', x === b)); upd(); });
+    upd();
+    $('#go').onclick = () => { S.sus.score = WLC.susScore(a); persist(); show('interview'); };
+  },
+
+  interview(){
+    $('#screen').innerHTML = '<div class="wrap"><div class="card fac"><span class="tag fac">Facilitator · short interview</span>' +
+      '<p class="small muted">Ask each question, then follow up with "Why?" or "Can you show me where?". Type what they say, using their words where you can.</p></div>' +
+      INTERVIEW.map((q, i) => '<div class="card q"><div class="ql">' + (i + 1) + '. ' + esc(q) + '</div><textarea data-q="' + esc(q) + '">' + esc(S.interview[q] || '') + '</textarea></div>').join('') +
+      '<div class="card q"><div class="ql">Facilitator closing notes (anything else you noticed)</div><textarea id="closing">' + esc(S.closingNotes || '') + '</textarea></div>' +
+      '<button class="btn" id="go" type="button">Finish and save session</button></div>';
+    $('#go').onclick = async () => {
+      document.querySelectorAll('textarea[data-q]').forEach(t => S.interview[t.dataset.q] = t.value.trim());
+      S.closingNotes = $('#closing').value.trim(); S.finishedAt = new Date().toISOString(); S.complete = true; persist();
+      show('done');
+    };
+  },
+
+  async done(){
+    $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'Session complete</div>' +
+      '<div class="card"><h1>Thank you!</h1><p>That is everything. Thanks for helping to improve WoundLens.</p></div>' +
+      '<div class="card fac"><span class="tag fac">Facilitator</span><p id="up" class="small">Saving…</p>' +
+      '<p class="small">' + esc(S.participant) + ' · SUS ' + (S.sus.score != null ? S.sus.score + ' (' + WLC.susAdjective(S.sus.score) + ')' : '–') + ' · ' + S.tasks.map(t => t.id + ' ' + t.outcome).join(' · ') + '</p>' +
+      '<button class="btn sec" id="dl" type="button">Download this session (backup)</button>' +
+      '<button class="btn" id="new" type="button">New session</button></div></div>';
+    $('#dl').onclick = () => WLC.download(S.participant + '-session.json', JSON.stringify(S, null, 2), 'application/json');
+    $('#new').onclick = () => { S = null; show('setup'); };
+    const res = await WLC.upload(S);
+    if (res.ok) { S.uploaded = true; persist(); $('#up').innerHTML = '<b class="ok">✓ Saved to your Google Sheet</b> and on this device.'; }
+    else $('#up').innerHTML = '<b class="no">Saved on this device only.</b> ' + esc(res.reason) + '. You can upload it later from the start screen.';
+  }
+};
+
+/* ---------- Task runner ---------- */
+function ensureProto(cb){
+  const w = PROTO(); if (w && w.WL) return cb();
+  setTimeout(() => ensureProto(cb), 150);
+}
+function startTask(){
+  const t = TASKS[ti];
+  T = { id: t.id, title: t.persona, startedAt: new Date().toISOString(), taps: 0, misclicks: 0, screens: [], screenCount: 0, optimal: t.optimal,
+    backtracks: 0, hints: 0, toasts: [], events: [], outcome: null, auto: false, seq: null, notes: '' };
+  const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = T; else S.tasks.push(T);
+  seen = new Set(); done = false;
+  $('#bar').classList.remove('complete'); $('#bar').style.borderBottom = '4px solid ' + t.color;
+  $('#barTitle').textContent = 'Task ' + (ti + 1) + ' · ' + t.persona; $('#doneBtn').textContent = "I'm done";
+  show('task');
+  ensureProto(() => { t0 = performance.now(); PROTO().WL.reset(t.start); log('start', t.start); });
+}
+function log(type, detail){ if (T && t0) T.events.push({ t: Math.round(performance.now() - t0), type, d: detail }); }
+function evaluate(){
+  const t = TASKS[ti]; const w = PROTO(); if (!w || !w.WL) return [];
+  return t.criteria(w.WL.app(), seen).map(([l, ok]) => [l, !!ok]);
+}
+function finishTask(reason){
+  if (!T || T.timeMs != null) return;
+  T.timeMs = (done && T.completeAtMs != null) ? T.completeAtMs : Math.round(performance.now() - t0); T.endedAt = new Date().toISOString();
+  T.check = evaluate(); T.unmet = T.check.filter(c => !c[1]).map(c => c[0]);
+  const all = T.unmet.length === 0; const some = T.check.some(c => c[1]);
+  T.auto = all;
+  T.outcome = reason === 'giveup' ? 'fail' : all ? (T.hints > 0 ? 'assisted' : 'success') : some ? 'partial' : 'fail';
+  T.endReason = reason; log('end', reason);
+  T.screenCount = T.screens.length; T.extraScreens = Math.max(0, T.screenCount - T.optimal);
+  closeMenu(); persist(); show('seq');
+}
+
+// Called by the prototype (same origin)
+window.WLhook = function(type, a, b){
+  if (step !== 'task' || !T || T.timeMs != null) return;
+  if (type === 'screen') {
+    T.screens.push(a); seen.add(a); if (b) T.backtracks++; log(b ? 'back' : 'screen', a);
+  } else if (type === 'toast') { T.toasts.push(a); log('message', a); }
+  else if (type === 'draw' && !done) {
+    const c = evaluate(); if (c.length && c.every(x => x[1])) {
+      done = true; T.completeAtMs = Math.round(performance.now() - t0); log('criteria-met', a);
+      $('#bar').classList.add('complete'); $('#doneBtn').textContent = 'Next';
+    }
+  }
+};
+// Tap and misclick logging inside the prototype
+$('#proto').addEventListener('load', () => {
+  const d = $('#proto').contentDocument; if (!d) return;
+  d.addEventListener('click', e => {
+    if (step !== 'task' || !T || T.timeMs != null) return;
+    const el = e.target.closest('a,button,input,textarea,select,label,[role=button],[role=radio],[role=checkbox],[role=tab]');
+    const w = PROTO(); const scr = w && w.WL ? w.WL.screen() : '';
+    T.taps++;
+    if (!el) { T.misclicks++; log('misclick', scr); }
+    else log('tap', scr + ': ' + (el.getAttribute('aria-label') || el.textContent || el.id || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40));
+  }, true);
+});
+
+// Bar controls
+$('#doneBtn').onclick = () => finishTask(done ? 'completed' : 'participant-done');
+$('#showBtn').onclick = () => { const t = TASKS[ti]; $('#sheetTag').textContent = t.persona; $('#sheetTag').style.cssText = 'background:' + t.color + ';color:#fff'; $('#sheetText').textContent = t.scenario; $('#sheet').style.display = 'flex'; log('reread-task'); };
+$('#sheetClose').onclick = () => { $('#sheet').style.display = 'none'; };
+function closeMenu(){ $('#menu').style.display = 'none'; }
+$('#moreBtn').onclick = () => { const m = $('#menu'); m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; };
+$('#menu').addEventListener('click', e => {
+  const act = e.target.dataset && e.target.dataset.act; if (!act) return;
+  if (act === 'hint') { T.hints++; log('hint'); closeMenu(); }
+  if (act === 'giveup') finishTask('giveup');
+  if (act === 'end') finishTask(done ? 'completed' : 'facilitator-ended');
+  if (act === 'restart' && confirm('Restart this task from the beginning?')) { closeMenu(); startTask(); }
+});
+
+show('setup');
+})();
+</script>
+</body>
+</html>

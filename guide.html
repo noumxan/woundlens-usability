@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoundLens · Facilitator guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14202E;background:#F4F6F8;line-height:1.55}
+main{max-width:780px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:26px;margin:0 0 4px} h2{font-size:19px;margin:28px 0 8px;padding-top:12px;border-top:2px solid #D8DEE6} h3{font-size:16px;margin:16px 0 6px}
+.say{background:#fff;border-left:5px solid #0B6E72;border-radius:8px;padding:12px 14px;margin:8px 0}
+.box{background:#fff;border:1px solid #D8DEE6;border-radius:12px;padding:14px 16px;margin:8px 0}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:14px} th,td{border:1px solid #9AA6B5;padding:8px;text-align:left;vertical-align:top} th{background:#EEF1F5}
+td.tall{height:70px}
+ul,ol{padding-left:22px} li{margin:3px 0}
+.muted{color:#4A5565;font-size:14px}
+a.back{display:inline-block;margin-bottom:12px;color:#0B6E72;font-weight:600}
+@media print{body{background:#fff} a.back{display:none} h2{break-before:auto} .pb{break-before:page}}
+</style>
+</head>
+<body><main>
+<a class="back" href="index.html">← Sessions</a>
+<h1>Facilitator guide</h1>
+<p class="muted">WoundLens usability study · moderated, in person · about 25 minutes per participant. Print this page or keep it open on a second device.</p>
+
+<h2>Before the day</h2>
+<ul>
+<li>Run one <b>pilot session</b> (tick "Pilot session" on the start screen) and fix anything confusing. Pilots are excluded from the results.</li>
+<li>Check the start screen says results upload to your Google Sheet. If you are offline, sessions still save on the device, so upload them later.</li>
+<li>Charge the phone, turn on Do Not Disturb, and set the screen to stay on.</li>
+<li>If recording, start the phone's screen recording with the microphone on, but only for participants who ticked the recording consent.</li>
+<li>Recruit 5–6 adults. Book a quiet room. Do not record names anywhere. Keep the participant code only.</li>
+</ul>
+
+<h2>Session script</h2>
+<h3>1. Welcome (2 min)</h3>
+<div class="say">"Thanks for helping. I'm testing a design for a wound-documentation app for community nurses. I'm testing the design, not you, so if something is confusing that's useful to know. Everything in it is made up: patients, data and payments. Please read the information and the consent statements on screen, and ask me anything."</div>
+<h3>2. Consent and about-you questions (3 min)</h3>
+<p>Let them complete these on the device. Answer questions about the study, but don't preview the tasks.</p>
+<h3>3. Think-aloud briefing (1 min)</h3>
+<div class="say">"While you use it, please think out loud: say what you're looking for, what you expect to happen, and anything that surprises you. I'll mostly stay quiet so I can see how the design works on its own. If you go quiet, I might ask 'What are you thinking?'"</div>
+<h3>4. Tasks (about 12 min)</h3>
+<ul>
+<li>Read each scenario aloud, then let them tap <b>Start task</b>.</li>
+<li>Stay neutral. Allowed prompts: "What are you thinking?", "What would you expect to happen?", "Where would you look for that?"</li>
+<li>Don't point or explain. If they are stuck for about 60 seconds, ask whether they want a hint. If you give one, tap <b>⋯ → Hint given</b>.</li>
+<li>If they want to stop, tap <b>⋯ → Participant gave up</b>.</li>
+<li>The bar turns green when the task's goals are met. Let them finish naturally, then they tap <b>Next</b>.</li>
+<li>After the ease rating, write your observations and word-for-word quotes on the facilitator screen.</li>
+</ul>
+<h3>5. Questionnaire (2 min)</h3>
+<p>The participant answers the 10 SUS statements on screen.</p>
+<h3>6. Interview (5 min)</h3>
+<p>Ask the six questions on screen. Follow up with "Why?" and "Can you show me where?". Type their words as closely as you can.</p>
+<h3>7. Close</h3>
+<div class="say">"That's everything, thank you. Your code is <i>[P0x]</i>. If you change your mind about your data before the withdrawal date, quote that code and I'll remove it."</div>
+
+<h2>What the app records automatically</h2>
+<table>
+<tr><th>Measure</th><th>How it is captured</th></tr>
+<tr><td>Completion</td><td>Each task has goals checked against the prototype's state (e.g. pain score recorded, image added, observation submitted). The facilitator can override the outcome.</td></tr>
+<tr><td>Time on task</td><td>From the prototype loading the task to the moment all goals are met (or the task is ended).</td></tr>
+<tr><td>Taps and misclicks</td><td>Every tap; a misclick is a tap on something that is not a control.</td></tr>
+<tr><td>Path and extra screens</td><td>Screens visited in order, compared with the shortest path (T1 6, T2 5, T3 10 screens).</td></tr>
+<tr><td>Backtracks</td><td>Moves back to the previous screen.</td></tr>
+<tr><td>Messages</td><td>Error or guidance messages the prototype showed.</td></tr>
+<tr><td>SEQ</td><td>Single Ease Question after each task, 1–7.</td></tr>
+<tr><td>SUS</td><td>System Usability Scale after all tasks, scored 0–100.</td></tr>
+</table>
+
+<h2 class="pb">Paper backup: observation sheet</h2>
+<p class="muted">Use this if the device fails. Participant code: ________ Date: ________</p>
+<table>
+<tr><th style="width:16%">Task</th><th style="width:14%">Outcome</th><th style="width:10%">Time</th><th style="width:8%">Hints</th><th style="width:8%">SEQ</th><th>Observations / quotes</th></tr>
+<tr><td>T1 Maya</td><td></td><td></td><td></td><td></td><td class="tall"></td></tr>
+<tr><td>T2 Daniel</td><td></td><td></td><td></td><td></td><td class="tall"></td></tr>
+<tr><td>T3 Aisha</td><td></td><td></td><td></td><td></td><td class="tall"></td></tr>
+</table>
+
+<h2>Useful references for the report</h2>
+<ul class="muted">
+<li>Bangor, A., Kortum, P. and Miller, J. (2009) 'Determining what individual SUS scores mean: adding an adjective rating scale', <i>Journal of Usability Studies</i>, 4(3), pp. 114–123.</li>
+<li>Brooke, J. (1996) 'SUS: a "quick and dirty" usability scale', in Jordan, P.W. et al. (eds.) <i>Usability evaluation in industry</i>. London: Taylor &amp; Francis, pp. 189–194.</li>
+<li>Ericsson, K.A. and Simon, H.A. (1993) <i>Protocol analysis: verbal reports as data</i>. Rev. edn. Cambridge, MA: MIT Press.</li>
+<li>Nielsen, J. (2000) <i>Why you only need to test with 5 users</i>. Nielsen Norman Group.</li>
+<li>Nielsen, J. (1994) <i>Severity ratings for usability problems</i>. Nielsen Norman Group.</li>
+<li>Sauro, J. and Dumas, J.S. (2009) 'Comparison of three one-question, post-task usability questionnaires', <i>Proceedings of CHI 2009</i>, pp. 1599–1608.</li>
+</ul>
+<p class="muted">Check each reference against the original before citing it.</p>
+</main></body>
+</html>
