@@ -54,14 +54,14 @@
 
   // Flatten sessions into the tables that go in the report appendix
   function tables(sessions) {
-    const S = [['participant', 'pilot', 'date', 'device', 'age_band', 'occupation', 'smartphone_use', 'app_confidence', 'wound_doc_experience', 'glasses_voice_experience', 'accessibility_settings', 'sus_score', 'sus_adjective', 'sus_q1', 'sus_q2', 'sus_q3', 'sus_q4', 'sus_q5', 'sus_q6', 'sus_q7', 'sus_q8', 'sus_q9', 'sus_q10', 'recording_consent']];
-    const T = [['participant', 'task', 'outcome', 'auto_detected', 'time_s', 'taps', 'misclicks', 'screens_visited', 'optimal_screens', 'extra_screens', 'backtracks', 'hints', 'validation_messages', 'seq', 'unmet_criteria', 'path', 'facilitator_notes']];
+    const S = [['participant', 'mode', 'pilot', 'date', 'device', 'age_band', 'occupation', 'smartphone_use', 'app_confidence', 'wound_doc_experience', 'glasses_voice_experience', 'accessibility_settings', 'sus_score', 'sus_adjective', 'sus_q1', 'sus_q2', 'sus_q3', 'sus_q4', 'sus_q5', 'sus_q6', 'sus_q7', 'sus_q8', 'sus_q9', 'sus_q10', 'recording_consent']];
+    const T = [['participant', 'task', 'outcome', 'auto_detected', 'time_s', 'taps', 'misclicks', 'screens_visited', 'optimal_screens', 'extra_screens', 'backtracks', 'hints', 'validation_messages', 'seq', 'unmet_criteria', 'path', 'facilitator_notes', 'participant_comment']];
     const I = [['participant', 'question', 'answer']];
     sessions.forEach(s => {
       const d = s.demographics || {}; const sus = (s.sus && s.sus.answers) || [];
-      S.push([s.participant, s.pilot ? 'yes' : 'no', (s.startedAt || '').slice(0, 10), s.device && s.device.kind, d.age, d.occupation, d.phoneUse, d.confidence, d.woundDoc, d.glasses, d.access,
-        s.sus && s.sus.score, susAdjective(s.sus && s.sus.score)].concat(sus.concat(Array(10 - sus.length).fill(''))).concat([s.consent && s.consent.recording ? 'yes' : 'no']));
-      (s.tasks || []).forEach(t => T.push([s.participant, t.id, t.outcome, t.auto ? 'yes' : 'no', t.timeMs != null ? (t.timeMs / 1000).toFixed(1) : '', t.taps, t.misclicks, t.screenCount, t.optimal, t.extraScreens, t.backtracks, t.hints, (t.toasts || []).join(' | '), t.seq, (t.unmet || []).join(' | '), (t.screens || []).join(' > '), t.notes]));
+      S.push([s.participant, s.mode || 'moderated', s.pilot ? 'yes' : 'no', (s.startedAt || '').slice(0, 10), s.device && s.device.kind, d.age, d.occupation, d.phoneUse, d.confidence, d.woundDoc, d.glasses, d.access,
+        s.sus && s.sus.score, susAdjective(s.sus && s.sus.score)].concat(sus.concat(Array(10 - sus.length).fill(''))).concat([s.consent && (s.consent.recording || s.consent.logging) ? 'yes' : 'no']));
+      (s.tasks || []).forEach(t => T.push([s.participant, t.id, t.outcome, t.auto ? 'yes' : 'no', t.timeMs != null ? (t.timeMs / 1000).toFixed(1) : '', t.taps, t.misclicks, t.screenCount, t.optimal, t.extraScreens, t.backtracks, t.hints, (t.toasts || []).join(' | '), t.seq, (t.unmet || []).join(' | '), (t.screens || []).join(' > '), t.notes, t.comment]));
       Object.entries(s.interview || {}).forEach(([q, a]) => { if (a) I.push([s.participant, q, a]); });
       if (s.closingNotes) I.push([s.participant, 'Facilitator closing notes', s.closingNotes]);
     });
