@@ -159,6 +159,28 @@ let ti = 0;              // current task index
 let T = null;            // current task record
 let t0 = 0, seen = new Set(), done = false;
 const PROTO = () => $('#proto').contentWindow;
+const QS = new URLSearchParams(location.search);
+const REMOTE = QS.get('mode') === 'remote';
+const REMOTE_Q = [
+  'Which moment, if any, was the most confusing or frustrating? What happened?',
+  'Was there any point where you were unsure which patient, which date, or whether your work was saved? Where?',
+  'How did upgrading and paying for Companion feel? Did anything make you hesitate?',
+  'Would you trust the smart-glasses voice note? What would make it easier or more comfortable?',
+  'If you could change one thing about WoundLens, what would it be?'
+];
+function newSession(code, pilot, kind){
+  S = { sessionId: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), participant: code, pilot, mode: REMOTE ? 'remote' : 'moderated', startedAt: new Date().toISOString(),
+    device: { kind, w: innerWidth, h: innerHeight, touch: 'ontouchstart' in window, ua: navigator.userAgent },
+    consent: null, demographics: {}, tasks: [], sus: { answers: Array(10).fill(0), score: null }, interview: {}, complete: false, uploaded: false };
+  persist();
+}
+function startRemote(){
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const kind = touch && Math.min(innerWidth, innerHeight) < 700 ? 'Phone' : touch ? 'Tablet' : 'Laptop';
+  const pilot = QS.get('pilot') === '1';
+  newSession((pilot ? 'PILOT-' : '') + 'R-' + Math.random().toString(36).slice(2, 6).toUpperCase(), pilot, kind);
+  show('info');
+}
 
 function nextCode(){
   const used = WLC.load().filter(s => !s.pilot).map(s => parseInt(String(s.participant).replace(/\D/g, ''), 10)).filter(n => n);
@@ -177,10 +199,10 @@ function bindChoices(root, store, after){
     after && after();
   }));
 }
-function stopLink(){ return '<button class="btn ghost" type="button" id="withdraw">Stop session (participant withdraws)</button>'; }
+function stopLink(){ return '<button class="btn ghost" type="button" id="withdraw">' + (REMOTE ? 'Stop and leave (nothing is saved)' : 'Stop session (participant withdraws)') + '</button>'; }
 function bindStop(){ const w = $('#withdraw'); if (w) w.onclick = () => {
   if (!confirm('Stop and delete this session? Nothing from it will be saved or uploaded.')) return;
-  WLC.remove(S.sessionId); S = null; show('setup'); }; }
+  WLC.remove(S.sessionId); S = null; if (REMOTE) { $('#screen').innerHTML = '<div class="wrap"><div class="card"><h1>Stopped</h1><p>Nothing was saved. Thanks anyway!</p></div></div>'; } else show('setup'); }; }
 
 /* ---------- Screens ---------- */
 const RENDER = {
@@ -193,6 +215,8 @@ const RENDER = {
       '<div class="q"><div class="ql">Device used</div>' + choice('kind', ['Phone', 'Tablet', 'Laptop'], 'Phone') + '</div>' +
       '<label class="chk"><input type="checkbox" id="pilot"> Pilot session (kept separate from the results)</label>' +
       '<button class="btn" id="go" type="button">Start session</button></div>' +
+      '<div class="card"><h2>Remote, self-guided link</h2><p class="small muted">Send this to participants. They do everything on their own phone, with no facilitator needed. Each person gets a random code like R-7K3F.</p>' +
+      '<input type="text" id="rlink" readonly value="' + esc(location.origin + location.pathname + '?mode=remote') + '"><button class="btn sec" id="copy" type="button">Copy link</button></div>' +
       '<div class="card"><h2>Status</h2>' +
       '<p class="small muted">' + (CFG.endpoint ? 'Results upload to your Google Sheet.' : '<b class="no">No Google Sheet connected yet.</b> Sessions still save on this device, and you can download them. See README step 2.') + '</p>' +
       '<p class="small">' + all.filter(s => s.complete).length + ' completed session(s) on this device · ' + pending + ' not uploaded</p>' +
@@ -203,11 +227,9 @@ const RENDER = {
     $('#go').onclick = () => {
       const pilot = $('#pilot').checked; let code = $('#pcode').value.trim().toUpperCase() || nextCode();
       if (pilot && !/^PILOT/.test(code)) code = 'PILOT-' + code;
-      S = { sessionId: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), participant: code, pilot, startedAt: new Date().toISOString(),
-        device: { kind: st.kind, w: innerWidth, h: innerHeight, touch: 'ontouchstart' in window, ua: navigator.userAgent },
-        consent: null, demographics: {}, tasks: [], sus: { answers: Array(10).fill(0), score: null }, interview: {}, complete: false, uploaded: false };
-      persist(); show('info');
+      newSession(code, pilot, st.kind); show('info');
     };
+    $('#copy').onclick = () => { const i = $('#rlink'); i.select(); try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); } $('#copy').textContent = 'Copied ✓'; };
     const r = $('#retry'); if (r) r.onclick = async () => { r.disabled = true; r.textContent = 'Uploading…'; for (const s of WLC.load().filter(s => s.complete && !s.uploaded)) { const res = await WLC.upload(s); if (res.ok) { s.uploaded = true; WLC.upsert(s); } } show('setup'); };
   },
 
@@ -215,16 +237,18 @@ const RENDER = {
     const items = [
       ['read', 'I have read the information above and had the chance to ask questions.', true],
       ['voluntary', 'I understand that taking part is voluntary and I can stop at any time without giving a reason.', true],
-      ['withdraw', 'I understand I can ask for my data to be removed until ' + esc(CFG.withdrawBy) + ' by quoting my participant code.', true],
+      ['withdraw', 'I understand I can ask for my data to be removed until ' + esc(CFG.withdrawBy) + ' by ' + (REMOTE ? 'sending the researcher the participant code shown at the end.' : 'quoting my participant code.'), true],
       ['anon', 'I understand that my name and contact details are not recorded, and I am identified only by a participant code.', true],
       ['quotes', 'I agree that anonymised quotes from this session may be used in a university report.', true],
       ['adult', 'I am 18 or over.', true],
-      ['recording', 'I agree to the screen and my voice being recorded during the tasks (optional).', false]
+      REMOTE ? ['logging', 'I agree that my taps, the screens I visit and my answers are recorded anonymously for this study.', true]
+             : ['recording', 'I agree to the screen and my voice being recorded during the tasks (optional).', false]
     ];
     $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'WoundLens study</div>' +
       '<h1>Before we start</h1>' +
       '<div class="card"><p>You are invited to try a <b>design prototype</b> of WoundLens, a mobile app concept for documenting wounds in community healthcare. It is coursework for ' + esc(CFG.module) + ' by ' + esc(CFG.researcher) + '.</p>' +
-      '<p>You will do three short tasks while thinking aloud, rate each one, fill in a short questionnaire and answer a few questions. It takes about 20–25 minutes.</p>' +
+      (REMOTE ? '<p>You will do three short tasks on your own, rate each one, fill in a short questionnaire and answer a few written questions. It takes about 15 minutes. <b>Please use your phone and do it in one go.</b></p>'
+              : '<p>You will do three short tasks while thinking aloud, rate each one, fill in a short questionnaire and answer a few questions. It takes about 20–25 minutes.</p>') +
       '<p><b>We are testing the design, not you.</b> There are no wrong answers. All patients, data and payments are made up. No real card is charged.</p></div>' +
       '<div class="q">' + items.map(([k, t, req]) => '<label class="chk"><input type="checkbox" data-k="' + k + '"' + (req ? ' data-req' : '') + '><span>' + t + (req ? '' : '') + '</span></label>').join('') + '</div>' +
       '<button class="btn" id="go" type="button" disabled>I agree, continue</button>' + stopLink() + '</div>';
@@ -248,6 +272,15 @@ const RENDER = {
   },
 
   brief(){
+    if (REMOTE) {
+      $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'How this works</div>' +
+        '<div class="card"><h2>Three tasks, on your own</h2><div class="list">' + TASKS.map((t, i) => '<div>' + (i + 1) + '. ' + esc(t.persona) + '</div>').join('') + '</div>' +
+        '<p>Each task starts with a short scenario. Then use the app as you naturally would. Nobody is watching live. The app notes which screens you visit and what you tap, anonymously.</p>' +
+        '<p>At the top, tap <b>Task</b> to re-read the scenario and <b>I\'m done</b> when you think you have finished. If you get stuck, tap <b>Stuck?</b> to skip. That is useful too.</p>' +
+        '<p class="small muted">We are testing the design, not you. Struggling tells us what to fix.</p></div>' +
+        '<button class="btn" id="go" type="button">Start task 1</button>' + stopLink() + '</div>';
+      $('#go').onclick = () => { ti = 0; show('card'); }; bindStop(); return;
+    }
     $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'How this works</div>' +
       '<div class="card"><h2>Please think aloud</h2><p>As you use the app, say what you are looking at, what you are trying to do and what you expect to happen. If something confuses you, say so. That is the most useful thing you can tell us.</p>' +
       '<p>The facilitator will mostly stay quiet and may not answer questions during a task, so we can see how the design works on its own.</p></div>' +
@@ -263,7 +296,7 @@ const RENDER = {
     $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'Task ' + (ti + 1) + ' of ' + TASKS.length + '</div>' +
       '<div class="card" style="border-left:6px solid ' + t.color + '"><span class="tag" style="background:' + t.color + ';color:#fff">' + esc(t.persona) + '</span>' +
       '<p style="font-size:19px;line-height:1.5">' + esc(t.scenario) + '</p></div>' +
-      '<p class="small muted">Facilitator: read the scenario aloud, then hand over the device.</p>' +
+      '<p class="small muted">' + (REMOTE ? 'Read the scenario, then tap Start task. You can see it again with the Task button.' : 'Facilitator: read the scenario aloud, then hand over the device.') + '</p>' +
       '<button class="btn" id="go" type="button" style="background:' + t.color + ';border-color:' + t.color + '">Start task</button>' + stopLink() + '</div>';
     $('#go').onclick = startTask;
     bindStop();
@@ -275,9 +308,12 @@ const RENDER = {
       '<div class="card q"><div class="ql" style="font-size:19px">Overall, how difficult or easy was this task to complete?</div>' +
       '<div class="scale" style="grid-template-columns:repeat(7,1fr)">' + [1,2,3,4,5,6,7].map(n => '<button type="button" class="opt" role="radio" data-name="seq" data-val="' + n + '" aria-checked="' + (T.seq === n) + '">' + n + '</button>').join('') + '</div>' +
       '<div class="ends"><span>Very difficult</span><span>Very easy</span></div></div>' +
+      (REMOTE ? '<div class="card q"><div class="ql">What, if anything, was confusing, annoying or surprising in this task?</div><textarea id="cmt" placeholder="e.g. I couldn\'t find where to… / I expected…">' + esc(T.comment || '') + '</textarea><div class="small muted">A sentence or two really helps.</div></div>' : '') +
       '<button class="btn" id="go" type="button" disabled>Continue</button></div>';
     bindChoices($('#screen'), T, () => { $('#go').disabled = !T.seq; });
-    $('#go').onclick = () => { persist(); show('fac'); };
+    $('#go').onclick = () => {
+      if (REMOTE) { T.comment = $('#cmt').value.trim(); persist(); if (ti < TASKS.length - 1) { ti++; show('card'); } else show('sus'); return; }
+      persist(); show('fac'); };
   },
 
   fac(){
@@ -313,6 +349,17 @@ const RENDER = {
   },
 
   interview(){
+    if (REMOTE) {
+      $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'Last few questions</div>' +
+        '<p class="muted">Short honest answers are perfect. The first two are required.</p>' +
+        REMOTE_Q.map((q, i) => '<div class="card q"><div class="ql">' + (i + 1) + '. ' + esc(q) + (i < 2 ? '' : ' <span class="muted small">(optional)</span>') + '</div><textarea data-q="' + esc(q) + '">' + esc(S.interview[q] || '') + '</textarea></div>').join('') +
+        '<button class="btn" id="go" type="button" disabled>Finish and submit</button></div>';
+      const tas = [...document.querySelectorAll('textarea[data-q]')];
+      const upd = () => { $('#go').disabled = !tas.slice(0, 2).every(t => t.value.trim().length >= 3); };
+      tas.forEach(t => t.oninput = upd); upd();
+      $('#go').onclick = () => { tas.forEach(t => S.interview[t.dataset.q] = t.value.trim()); S.finishedAt = new Date().toISOString(); S.complete = true; persist(); show('done'); };
+      return;
+    }
     $('#screen').innerHTML = '<div class="wrap"><div class="card fac"><span class="tag fac">Facilitator · short interview</span>' +
       '<p class="small muted">Ask each question, then follow up with "Why?" or "Can you show me where?". Type what they say, using their words where you can.</p></div>' +
       INTERVIEW.map((q, i) => '<div class="card q"><div class="ql">' + (i + 1) + '. ' + esc(q) + '</div><textarea data-q="' + esc(q) + '">' + esc(S.interview[q] || '') + '</textarea></div>').join('') +
@@ -326,6 +373,17 @@ const RENDER = {
   },
 
   async done(){
+    if (REMOTE) {
+      $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'All done</div>' +
+        '<div class="card"><h1>Thank you!</h1><p>Your answers help improve WoundLens.</p>' +
+        '<p>Your participant code is <b style="font-size:20px">' + esc(S.participant) + '</b>. If you want your data removed, send this code to the researcher before ' + esc(CFG.withdrawBy) + '.</p></div>' +
+        '<div class="card"><p id="up">Submitting…</p><button class="btn sec" id="again" type="button" style="display:none">Try again</button></div></div>';
+      const send = async () => { $('#up').textContent = 'Submitting…'; $('#again').style.display = 'none';
+        let res; for (let i = 0; i < 3; i++) { res = await WLC.upload(S); if (res.ok) break; await new Promise(r => setTimeout(r, 1500)); }
+        if (res.ok) { S.uploaded = true; persist(); $('#up').innerHTML = '<b class="ok">✓ Submitted.</b> You can close this page.'; }
+        else { $('#up').innerHTML = '<b class="no">Could not submit.</b> Check your internet connection and tap Try again. Please don\'t close this page yet.'; $('#again').style.display = 'block'; } };
+      $('#again').onclick = send; send(); return;
+    }
     $('#screen').innerHTML = '<div class="wrap"><div class="brand">' + LOGO + 'Session complete</div>' +
       '<div class="card"><h1>Thank you!</h1><p>That is everything. Thanks for helping to improve WoundLens.</p></div>' +
       '<div class="card fac"><span class="tag fac">Facilitator</span><p id="up" class="small">Saving…</p>' +
@@ -413,7 +471,12 @@ $('#menu').addEventListener('click', e => {
   if (act === 'restart' && confirm('Restart this task from the beginning?')) { closeMenu(); startTask(); }
 });
 
-show('setup');
+if (REMOTE) {
+  $('#moreBtn').textContent = 'Stuck?'; $('#moreBtn').setAttribute('aria-label', 'Stuck? Skip this task');
+  $('#menu').innerHTML = '<div class="lbl">Can\'t finish?</div><button type="button" data-act="giveup">I\'m stuck, skip this task</button><button type="button" data-act="close">Keep trying</button>';
+  $('#menu').addEventListener('click', e => { if (e.target.dataset && e.target.dataset.act === 'close') closeMenu(); });
+  startRemote();
+} else show('setup');
 })();
 </script>
 </body>

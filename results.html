@@ -174,8 +174,8 @@ function render(){
     ss.map(s => { const d = s.demographics || {}; return '<tr><td><b>' + esc(s.participant) + '</b></td><td>' + esc(d.age) + '</td><td>' + esc(d.occupation) + '</td><td>' + esc(d.phoneUse) + '</td><td class="n">' + esc(d.confidence) + '</td><td>' + esc(d.woundDoc) + '</td><td>' + esc(d.glasses) + '</td><td>' + esc(s.device && s.device.kind) + '</td><td class="n">' + esc(s.sus && s.sus.score) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
 
   // Qualitative
-  h += '<div class="card"><h2>Observations and think-aloud notes</h2>' + TASKS.map(([id, name]) => '<div class="q">' + esc(name) + '</div>' +
-    ss.map(s => { const t = (s.tasks || []).find(t => t.id === id); return t && t.notes ? '<div class="quote"><b>' + esc(s.participant) + ':</b> ' + esc(t.notes) + '</div>' : ''; }).join('')).join('') + '</div>';
+  h += '<div class="card"><h2>Per-task comments and observations</h2>' + TASKS.map(([id, name]) => '<div class="q">' + esc(name) + '</div>' +
+    ss.map(s => { const t = (s.tasks || []).find(t => t.id === id); if (!t) return ''; return (t.notes ? '<div class="quote"><b>' + esc(s.participant) + ' (facilitator):</b> ' + esc(t.notes) + '</div>' : '') + (t.comment ? '<div class="quote"><b>' + esc(s.participant) + ':</b> “' + esc(t.comment) + '”</div>' : ''); }).join('')).join('') + '</div>';
   const qs = {}; ss.forEach(s => { Object.entries(s.interview || {}).forEach(([q, a]) => { if (a) (qs[q] = qs[q] || []).push([s.participant, a]); }); if (s.closingNotes) (qs['Facilitator closing notes'] = qs['Facilitator closing notes'] || []).push([s.participant, s.closingNotes]); });
   h += '<div class="card"><h2>Interview answers</h2>' + Object.entries(qs).map(([q, list]) => '<div class="q">' + esc(q) + '</div>' + list.map(([p, a]) => '<div class="quote"><b>' + esc(p) + ':</b> ' + esc(a) + '</div>').join('')).join('') + '</div>';
 
