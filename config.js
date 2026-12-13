@@ -6,5 +6,5 @@ window.WL_CONFIG = {
   studyTitle: 'WoundLens usability study',
   researcher: 'Noumaan Ul Haq Syed',
   module: 'CMP6214 User Experience Design, Birmingham City University',
-  withdrawBy: '14 December 2026'   // last date a participant can ask for their data to be removed
+  withdrawBy: '17 December 2026'   // last date a participant can ask for their data to be removed
 };
