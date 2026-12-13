@@ -412,7 +412,7 @@ function startTask(){
   $('#bar').classList.remove('complete'); $('#bar').style.borderBottom = '4px solid ' + t.color;
   $('#barTitle').textContent = 'Task ' + (ti + 1) + ' · ' + t.persona; $('#doneBtn').textContent = "I'm done";
   show('task');
-  ensureProto(() => { t0 = performance.now(); PROTO().WL.reset(t.start); log('start', t.start); });
+  ensureProto(() => { attachTaps(); t0 = performance.now(); PROTO().WL.reset(t.start); log('start', t.start); });
 }
 function log(type, detail){ if (T && t0) T.events.push({ t: Math.round(performance.now() - t0), type, d: detail }); }
 function evaluate(){
@@ -445,8 +445,8 @@ window.WLhook = function(type, a, b){
   }
 };
 // Tap and misclick logging inside the prototype
-$('#proto').addEventListener('load', () => {
-  const d = $('#proto').contentDocument; if (!d) return;
+function attachTaps(){
+  const d = $('#proto').contentDocument; if (!d || d.__wlTaps) return; d.__wlTaps = true;
   d.addEventListener('click', e => {
     if (step !== 'task' || !T || T.timeMs != null) return;
     const el = e.target.closest('a,button,input,textarea,select,label,[role=button],[role=radio],[role=checkbox],[role=tab]');
@@ -455,7 +455,10 @@ $('#proto').addEventListener('load', () => {
     if (!el) { T.misclicks++; log('misclick', scr); }
     else log('tap', scr + ': ' + (el.getAttribute('aria-label') || el.textContent || el.id || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40));
   }, true);
-});
+}
+// The prototype can finish loading before this script runs, so attach now and on every load
+$('#proto').addEventListener('load', attachTaps);
+attachTaps();
 
 // Bar controls
 $('#doneBtn').onclick = () => finishTask(done ? 'completed' : 'participant-done');
